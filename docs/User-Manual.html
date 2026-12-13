@@ -1,0 +1,191 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>G29 Shifter Fix — User Manual</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 24px;color:#20242a}h1,h2{line-height:1.2}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left}code{background:#eee;padding:2px 4px}pre{overflow:auto;background:#eee;padding:12px}a{color:#1454a0}</style></head><body><h1>G29 Shifter Fix</h1><p><a href="https://github.com/iisra-dev/G29-Shifter-Fix#readme">Online user guide</a> | <a href="https://github.com/iisra-dev/G29-Shifter-Fix/releases">Releases</a> | <a href="https://github.com/iisra-dev/G29-Shifter-Fix/issues/new/choose">Report an issue</a></p>
+<p>A Windows desktop utility that restores practical reverse-gear operation in the original Assetto Corsa (2014) when a Logitech G29 Driving Force Shifter reports sixth gear instead of reverse.</p>
+<p><strong>Status:</strong> alpha · Windows 10/11 x64 · Python 3.12 · Assetto Corsa (2014)</p>
+<p>The utility reads the physical shifter, uses game telemetry to infer reverse when stopped and braking, and exposes seven virtual gear buttons through vJoy. Steering, pedals and force feedback remain assigned to the physical wheel. It does not repair the sensor, modify the game or wheel firmware, or use the network at runtime.</p>
+<h2>Installation</h2>
+<ol>
+<li>Download and extract the source archive or clone this repository into a permanent folder, such as <code>C:\SimRacing\G29-Shifter-Fix</code>.</li>
+<li>Install <a href="https://www.python.org/downloads/windows/">Python 3.12 x64</a> with Tcl/Tk and either the Python Launcher or Python on PATH.</li>
+<li>Install <a href="https://github.com/BrunnerInnovation/vJoy/releases/tag/v2.2.2.0">vJoy</a> from a trusted source. The linked release declares Windows 10/11 support. Do not disable Windows security if installation fails. The driver and DLL are not bundled.</li>
+<li>Open Configure vJoy and enable a dedicated device (default ID 1) with at least seven buttons. Leave an X axis enabled if required; virtual force feedback is not needed.</li>
+<li>Run <code>G29-Shifter-Fix.bat</code> and select <strong>2</strong> to create or repair the local Python environment, install pygame and run unit tests. Dependency installation requires internet access. The same menu offers Python installation (3) and the official vJoy download page (4).</li>
+<li>Select <strong>1</strong> to start the application or <strong>5</strong> to create a desktop shortcut with the included icon and no console window. Select <strong>7</strong> for the online user guide or <strong>0</strong> for the offline user manual.</li>
+</ol>
+<p>If automatic DLL discovery fails, use <strong>Browse</strong> to locate the installed <code>vJoyInterface.dll</code> (typically <code>C:\Program Files\vJoy\x64\vJoyInterface.dll</code>). Its version and architecture must match the installed driver and Python.</p>
+<h2>Quick start</h2>
+<ol>
+<li>Select the G29 and leave the shifter in neutral. Click <strong>Refresh</strong> if necessary.</li>
+<li>Check the <strong>Physical pressed</strong> monitor while selecting each gear. The defaults are 13–19 (reverse = 19), but SDL button numbers are one-based and may differ from other APIs. Adjust the mapping or hold one gear and click <strong>Learn</strong>. Do not learn reverse if the broken sensor reports sixth; keep a distinct reverse mapping.</li>
+<li>Optionally assign free wheel buttons to <strong>Force R</strong> and <strong>Force 6th</strong>. A value of zero disables a modifier. Avoid buttons already used by the game.</li>
+<li>Start <strong>Preview (no vJoy)</strong> to verify the input and inferred output without sending anything to the game. Open a live practice session to test telemetry. Click <strong>Stop / neutral</strong> before editing settings.</li>
+<li>Configure Content Manager as described below, then select <strong>Start virtual output</strong>. Leave the shifter in neutral until the system arms. Keep the application running while playing.</li>
+</ol>
+<h2>Content Manager configuration</h2>
+<p>Back up your existing controls preset. Go to <strong>Settings → Assetto Corsa → Controls</strong> and locate the H-pattern shifter assignments. Keep the G29 steering, pedals and FFB assignments unchanged. Remove the old gear assignments and assign only the seven gears to vJoy. Do not hide the physical wheel with HidHide.</p>
+<table>
+<thead>
+<tr>
+  <th>Gear</th>
+  <th>vJoy button (one-based)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1–6</td>
+  <td>1–6 respectively</td>
+</tr>
+<tr>
+  <td>Reverse</td>
+  <td>7</td>
+</tr>
+<tr>
+  <td>Neutral</td>
+  <td>None</td>
+</tr>
+</tbody>
+</table>
+<p>Use <strong>CM binding (virtual only)</strong> with the correction engine stopped: select a gear, click <strong>Send in 5 seconds</strong>, switch to Content Manager and click the corresponding assignment. The app sends the virtual button for 1.5 seconds and releases it. Repeat for all seven gears without touching the physical shifter, pedals or wheel during capture. If CM uses zero-based numbering, bind by capture rather than by number.</p>
+<p>Use <code>joy.cpl</code> to verify the virtual buttons. Test in an offline practice session before driving normally. If vJoy is not detected, restart CM and the game and confirm it appears in <code>joy.cpl</code>.</p>
+<h2>Hybrid reverse logic</h2>
+<p>The shared sixth/reverse gate must be stable for the configured debounce interval. The engine then applies these rules in priority order:</p>
+<table>
+<thead>
+<tr>
+  <th>Condition</th>
+  <th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Physical reverse detected</td>
+  <td>Reverse if brake protection permits; otherwise neutral</td>
+</tr>
+<tr>
+  <td>Force 6th held</td>
+  <td>Sixth</td>
+</tr>
+<tr>
+  <td>Force R held</td>
+  <td>Reverse if brake protection permits; otherwise neutral</td>
+</tr>
+<tr>
+  <td>Automatic mode enabled, live telemetry, below speed threshold, confirmed brake</td>
+  <td>Reverse</td>
+</tr>
+<tr>
+  <td>Otherwise</td>
+  <td>Sixth</td>
+</tr>
+</tbody>
+</table>
+<p>Force 6th wins when both modifiers are held, except when physical reverse is detected. Gears 1–5 pass through normally. The selected sixth/reverse output is latched until the shared gate is exited; return to stable neutral to retry. Releasing the brake, accelerating, losing telemetry or late reverse sensor detection does not automatically change the latched gear.</p>
+<h3>Settings</h3>
+<table>
+<thead>
+<tr>
+  <th>Setting</th>
+  <th>Default</th>
+  <th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Automatic reverse</td>
+  <td>Enabled</td>
+  <td>Infer reverse when stopped and braking</td>
+</tr>
+<tr>
+  <td>Speed threshold</td>
+  <td>1 km/h</td>
+  <td>Automatic reverse requires speed below this value</td>
+</tr>
+<tr>
+  <td>Brake threshold</td>
+  <td>10%</td>
+  <td>Minimum game-reported brake level; try 25% if unwanted activation occurs</td>
+</tr>
+<tr>
+  <td>Brake hold</td>
+  <td>150 ms</td>
+  <td>Continuous above-threshold brake readings required (0–2000 ms)</td>
+</tr>
+<tr>
+  <td>Debounce</td>
+  <td>30 ms</td>
+  <td>Stability interval for gear changes</td>
+</tr>
+<tr>
+  <td>Require confirmed brake for ALL reverse</td>
+  <td>Enabled</td>
+  <td>Also guards physical and manual reverse</td>
+</tr>
+<tr>
+  <td>vJoy ID</td>
+  <td>1</td>
+  <td>Dedicated virtual device</td>
+</tr>
+</tbody>
+</table>
+<p>Brake confirmation resets if telemetry becomes invalid, brake falls below the threshold, or sample intervals exceed 100 ms. Setting brake hold to zero checks only the current value. The live status displays <code>brake CONFIRMED</code> when the requirement is met. Brake data comes from the game, not an independent pedal measurement.</p>
+<p>To reverse, stop, press the brake until confirmed, and select reverse. You may then release the brake. Use <strong>Force 6th</strong> if you want sixth from a standstill. <strong>Force R</strong> can request reverse above the automatic speed threshold, subject to brake protection. Disabling universal brake protection permits physical/manual reverse without valid telemetry, but automatic reverse still requires confirmed brake.</p>
+<h2>Limitations and safe use</h2>
+<ul>
+<li>This is an intent-inference workaround, not a sensor repair. It cannot distinguish an actual sixth-gear request while stopped and braking from a faulty reverse request. Configure Force 6th to resolve that ambiguity.</li>
+<li>Incompatible simultaneous gear inputs produce neutral and require rearming through neutral. Disconnection and normal shutdown attempt to release the virtual device. Forced termination or driver failure may leave the last output; verify neutral in <code>joy.cpl</code> before resuming. There is no external watchdog.</li>
+<li>Use <strong>Drag here to move window</strong> to move the window without the native title-bar move loop. Native Windows movement and resizing may suspend polling. Move or resize with the car stopped and the shifter in neutral.</li>
+<li>Only the original Assetto Corsa is targeted, not ACC or AC EVO. H-pattern assignments may not apply to sequential cars.</li>
+<li>The user has reported successful basic operation in an earlier build; the consolidated release has not been independently validated on Windows hardware.</li>
+</ul>
+<h2>Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+  <th>Symptom</th>
+  <th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>AC telemetry unavailable</td>
+  <td>Start a live track session, not a replay, pause or menu. Physics packets must change within 100 ms and graphics packets within 500 ms.</td>
+</tr>
+<tr>
+  <td>vJoy device missing or busy</td>
+  <td>Enable the chosen device and close other applications that own it.</td>
+</tr>
+<tr>
+  <td>Reverse does not engage</td>
+  <td>Check physical mapping, live speed and brake confirmation. Return to neutral and retry.</td>
+</tr>
+<tr>
+  <td>Shortcut does not launch</td>
+  <td>Use menu option 1 to see errors. Recreate the shortcut after moving the installation folder.</td>
+</tr>
+</tbody>
+</table>
+<p>Settings and rotating logs are stored in <code>%LOCALAPPDATA%\G29ShifterFix\config.json</code> and <code>app.log</code> (up to three approximately 1 MB log files). Review logs before sharing them publicly. To restore original behavior, stop and close the app and restore the old Content Manager preset.</p>
+<h2>Updating an existing installation</h2>
+<p>Close the app, extract the new files over the existing installation folder and retain <code>.venv</code>. Settings are stored outside the project folder. Existing vJoy mappings and brake settings remain unchanged. No Python or vJoy reinstall is required if the existing dependencies work. Open the new <code>G29-Shifter-Fix.bat</code> menu. Older BAT launchers can be removed after updating; an existing shortcut pointing to pythonw.exe and app.py still works. Recreate the desktop shortcut only if the folder moved.</p>
+<h2>Development</h2>
+<pre><code class="language-powershell">py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+</code></pre>
+<ul>
+<li><code>app.py</code>: English Tkinter interface and polling loop.</li>
+<li><code>engine.py</code>: pure gear-selection state machine.</li>
+<li><code>telemetry.py</code>: read-only AC shared-memory adapter.</li>
+<li><code>devices.py</code>: pygame/SDL input and ctypes vJoy adapter.</li>
+<li><code>tests/</code>: simulated engine and telemetry tests.</li>
+</ul>
+<p>The GitHub Actions workflow runs unit tests and syntax checks on Windows and Linux. It does not test physical hardware or install a kernel driver. See <a href="../CONTRIBUTING.md">Contributing</a> and <a href="../CHANGELOG.md">Changelog</a>.</p>
+<h3>Technical references</h3>
+<ul>
+<li><a href="https://www.pygame.org/docs/ref/joystick.html">pygame joystick API</a></li>
+<li><a href="https://github.com/shauleiz/vJoy/blob/master/SDK/inc/vjoyinterface.h">vJoy SDK interface</a></li>
+<li><a href="https://github.com/ac-custom-shaders-patch/acc-extension-apps/blob/master/apps/python/AccExtHelper/sim_info.py">Assetto Corsa shared-memory reference</a></li>
+<li><a href="https://support.logi.com/hc/en-ca/articles/360023349293-Program-gear-assignments-on-the-Driving-Force-Shifter-using-Logitech-Gaming-Software">Logitech gear assignments</a></li>
+</ul>
+<h3>License and affiliation</h3>
+<p>The repository owner must choose a source-code license before public distribution if reuse is intended. No third-party drivers or DLLs are distributed here. This is an unofficial independent utility, not affiliated with Logitech, Kunos Simulazioni or vJoy.</p>
+</body></html>
