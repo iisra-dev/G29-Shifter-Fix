@@ -169,6 +169,31 @@ class BrakeGuardTests(unittest.TestCase):
         self.engine.update(Input(0), None, .04)
         self.assertEqual(self.select(Input(6, force_reverse=True), None), 7)
 
+    def test_clutch_only_engages_reverse_from_either_gate_input(self):
+        for gear in (6, 7):
+            with self.subTest(gear=gear):
+                self.setUp()
+                clutch = Telemetry(0, 0, 1, clutch=1)
+                self.assertEqual(self.select(Input(gear), clutch), REVERSE)
+                self.assertEqual(self.engine.update(Input(gear), self.off, .35), REVERSE)
+
+    def test_clutch_only_requires_live_telemetry_low_speed_and_threshold(self):
+        for sample in (None, Telemetry(1, 0, 1, clutch=1),
+                       Telemetry(0, 0, 1, live=False, clutch=1),
+                       Telemetry(0, 0, 1, clutch=.79),
+                       Telemetry(0, 0, 1, clutch=float('nan'))):
+            with self.subTest(sample=sample):
+                self.setUp()
+                self.assertEqual(self.select(Input(6), sample), 6)
+
+    def test_clutch_respects_auto_reverse_and_sixth_override(self):
+        clutch = Telemetry(0, 0, 1, clutch=1)
+        self.assertEqual(self.select(Input(6, force_sixth=True), clutch), 6)
+        self.engine = ShiftEngine(Rules(auto_reverse=False))
+        self.engine.update(Input(0), clutch, 0)
+        self.engine.update(Input(0), clutch, .04)
+        self.assertEqual(self.select(Input(6), clutch), 6)
+
     def test_force_sixth_still_works(self):
         self.hold_brake()
         self.assertEqual(self.select(Input(6, force_sixth=True), self.brake), 6)

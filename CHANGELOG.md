@@ -1,3 +1,10 @@
+# Unreleased
+
+- Monitor with live physical input, virtual gear, pedals, speed and a gear-change history.
+- Tabs for gear assignments and 17 game profiles with independently saved reverse thresholds.
+- UDP and read-only shared-memory sources for the new games.
+- Automatic reverse with the clutch or brake, using the existing Assetto Corsa settings when upgrading.
+
 # v0.1.7
 
 - Link documentation and application help to the official GitHub repository.

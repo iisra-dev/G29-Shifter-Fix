@@ -12,6 +12,7 @@ class Rules:
     auto_reverse: bool = True
     require_brake_for_all_reverse: bool = True
     brake_hold_ms: int = 150
+    clutch_min: float = 0.80
 
 @dataclass(frozen=True)
 class Telemetry:
@@ -19,6 +20,7 @@ class Telemetry:
     brake: float
     gear: int
     live: bool = True
+    clutch: float = 0.0
 
     def valid(self):
         return (self.live and isfinite(self.speed) and isfinite(self.brake)
@@ -59,8 +61,8 @@ class ShiftEngine:
 
     def update(self, inp, telemetry, now):
         # Require a continuous, recent sequence of above-threshold brake readings.
-        valid_brake = (telemetry is not None and telemetry.valid()
-                       and telemetry.brake >= self.rules.brake_min)
+        telemetry_live = telemetry is not None and telemetry.valid()
+        valid_brake = telemetry_live and telemetry.brake >= self.rules.brake_min
         if valid_brake:
             if (self.brake_since is None or self.last_brake_sample is None
                     or not 0 <= now - self.last_brake_sample <= 0.1):
@@ -85,6 +87,10 @@ class ShiftEngine:
         if gate == self.stable:
             return self.output
         self.stable = gate
+        auto_at_low_speed = (self.rules.auto_reverse and telemetry_live
+                             and telemetry.speed < self.rules.speed_limit)
+        clutch_pressed = (auto_at_low_speed
+                          and self.rules.clutch_min <= telemetry.clutch <= 1.001)
         if gate == NEUTRAL:
             self.armed = True
             self.output, self.reason = NEUTRAL, 'Neutral'
@@ -93,14 +99,17 @@ class ShiftEngine:
         elif gate != 6:
             self.output, self.reason = gate, 'Physical gear'
         elif inp.gear == REVERSE:
-            self.select_reverse('Physical reverse')
+            if clutch_pressed:
+                self.output, self.reason = REVERSE, 'Physical reverse: clutch'
+            else:
+                self.select_reverse('Physical reverse')
         elif inp.force_sixth:
             self.output, self.reason = 6, 'Manual sixth override'
         elif inp.force_reverse:
             self.select_reverse('Manual reverse override')
-        elif (self.rules.auto_reverse and telemetry is not None and telemetry.valid()
-              and telemetry.speed < self.rules.speed_limit
-              and self.brake_ready):
+        elif clutch_pressed:
+            self.output, self.reason = REVERSE, 'Automatic reverse: clutch'
+        elif auto_at_low_speed and self.brake_ready:
             self.output, self.reason = REVERSE, 'Automatic reverse: stopped + brake'
         else:
             self.output, self.reason = 6, 'Normal sixth / automatic conditions not met'

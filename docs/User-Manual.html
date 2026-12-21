@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>G29 Shifter Fix — User Manual</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 24px;color:#20242a}h1,h2{line-height:1.2}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left}code{background:#eee;padding:2px 4px}pre{overflow:auto;background:#eee;padding:12px}a{color:#1454a0}</style></head><body><h1>G29 Shifter Fix</h1><p><a href="https://github.com/iisra-dev/G29-Shifter-Fix#readme">Online user guide</a> | <a href="https://github.com/iisra-dev/G29-Shifter-Fix/releases">Releases</a> | <a href="https://github.com/iisra-dev/G29-Shifter-Fix/issues/new/choose">Report an issue</a></p>
-<p>A Windows desktop utility that restores practical reverse-gear operation in the original Assetto Corsa (2014) when a Logitech G29 Driving Force Shifter reports sixth gear instead of reverse.</p>
-<p><strong>Status:</strong> alpha · Windows 10/11 x64 · Python 3.12 · Assetto Corsa (2014)</p>
-<p>The utility reads the physical shifter, uses game telemetry to infer reverse when stopped and braking, and exposes seven virtual gear buttons through vJoy. Steering, pedals and force feedback remain assigned to the physical wheel. It does not repair the sensor, modify the game or wheel firmware, or use the network at runtime.</p>
+<p>A Windows desktop utility that restores practical reverse-gear operation across multiple Windows racing simulators when a Logitech G29 Driving Force Shifter reports sixth gear instead of reverse.</p>
+<p><strong>Status:</strong> alpha · Windows 10/11 x64 · Python 3.12 · 17 game profiles</p>
+<p>The utility reads the physical shifter, uses game telemetry to infer reverse at low speed with the clutch or brake pressed, and exposes seven virtual gear buttons through vJoy. Steering, pedals and force feedback remain assigned to the physical wheel. The app reads shared memory or receives game telemetry on the local PC at 127.0.0.1.</p>
 <h2>Installation</h2>
 <ol>
 <li>Download and extract the source archive or clone this repository into a permanent folder, such as <code>C:\SimRacing\G29-Shifter-Fix</code>.</li>
@@ -11,15 +11,48 @@
 <li>Run <code>G29-Shifter-Fix.bat</code> and select <strong>2</strong> to create or repair the local Python environment, install pygame and run unit tests. Dependency installation requires internet access. The same menu offers Python installation (3) and the official vJoy download page (4).</li>
 <li>Select <strong>1</strong> to start the application or <strong>5</strong> to create a desktop shortcut with the included icon and no console window. Select <strong>7</strong> for the online user guide or <strong>0</strong> for the offline user manual.</li>
 </ol>
-<p>If automatic DLL discovery fails, use <strong>Browse</strong> to locate the installed <code>vJoyInterface.dll</code> (typically <code>C:\Program Files\vJoy\x64\vJoyInterface.dll</code>). Its version and architecture must match the installed driver and Python.</p>
+<p>If automatic DLL discovery fails, use <strong>Asignaciones → Buscar</strong> to locate the installed <code>vJoyInterface.dll</code> (typically <code>C:\Program Files\vJoy\x64\vJoyInterface.dll</code>). Its version and architecture must match the installed driver and Python.</p>
 <h2>Quick start</h2>
 <ol>
-<li>Select the G29 and leave the shifter in neutral. Click <strong>Refresh</strong> if necessary.</li>
-<li>Check the <strong>Physical pressed</strong> monitor while selecting each gear. The defaults are 13–19 (reverse = 19), but SDL button numbers are one-based and may differ from other APIs. Adjust the mapping or hold one gear and click <strong>Learn</strong>. Do not learn reverse if the broken sensor reports sixth; keep a distinct reverse mapping.</li>
-<li>Optionally assign free wheel buttons to <strong>Force R</strong> and <strong>Force 6th</strong>. A value of zero disables a modifier. Avoid buttons already used by the game.</li>
-<li>Start <strong>Preview (no vJoy)</strong> to verify the input and inferred output without sending anything to the game. Open a live practice session to test telemetry. Click <strong>Stop / neutral</strong> before editing settings.</li>
-<li>Configure Content Manager as described below, then select <strong>Start virtual output</strong>. Leave the shifter in neutral until the system arms. Keep the application running while playing.</li>
+<li>Choose your game in <strong>Perfiles</strong> and follow its telemetry setup below. Each profile saves its own reverse thresholds and UDP port.</li>
+<li>In <strong>Monitor</strong>, select the G29 and check <strong>Botones</strong> while moving through the gears. Leave the shifter in neutral when finished.</li>
+<li>In <strong>Asignaciones</strong>, change the physical button numbers or hold a button and click <strong>Detectar</strong>. If the sensor reports sixth in physical R, keep a separate mapping for R.</li>
+<li>Open a live session and click <strong>Vista previa</strong>. Check the speed, clutch, brake and virtual gear in Monitor. <strong>Detener</strong> releases the telemetry connection so you can switch profiles.</li>
+<li>Assign the seven virtual buttons in the game and click <strong>Iniciar salida</strong>. Return the shifter to N to arm it. Click <strong>Guardar ajustes</strong> to keep the profile and mappings.</li>
 </ol>
+<h2 id="game-setup">Game telemetry setup</h2>
+<p>Select a car with an H-pattern gearbox and assign the gears to vJoy where the game supports a separate controller. Use the same UDP port in the game and in Perfiles. The app listens only on 127.0.0.1.</p>
+<table>
+<thead><tr><th>Profiles</th><th>Setup</th></tr></thead>
+<tbody>
+<tr><td>Assetto Corsa / Assetto Corsa EVO</td><td>Start a live driving session. Both use read-only shared memory. <a href="https://assettocorsa.gg/assetto-corsa-evo-release-0-5-out-now/">AC EVO shared memory</a>.</td></tr>
+<tr><td>BeamNG.drive</td><td>Options → Other → Protocols → OutGauge. Enable UDP to 127.0.0.1, port 4444. <a href="https://documentation.beamng.com/modding/protocols/">BeamNG protocol guide</a>.</td></tr>
+<tr><td>Live for Speed</td><td>In <code>cfg.txt</code> set OutGauge Mode to 1, OutGauge IP to 127.0.0.1 and OutGauge Port to 30000. Drive from the cockpit view. <a href="https://www.lfs.net/programmer/insim">OutGauge specification</a>.</td></tr>
+<tr><td>Automobilista 2 / Project CARS 2</td><td>Options → System → Shared Memory → Project CARS 2. Start a live session. <a href="https://forum.reizastudios.com/threads/telemetry-data-shared-memory.33416/">Reiza telemetry discussion</a>.</td></tr>
+<tr><td>RaceRoom Racing Experience</td><td>Start a live session. The reader uses version 3.6 of the <a href="https://github.com/kwstudios-sweden/r3e-api">R3E shared-memory API</a>.</td></tr>
+<tr><td>DiRT Rally 2.0</td><td>In <code>Documents\My Games\DiRT Rally 2.0\hardwaresettings\hardware_settings_config.xml</code>, set the UDP entry under <code>motion_platform</code> to <code>enabled="true" extradata="3" ip="127.0.0.1" port="20777" delay="1"</code>. Restart the game. <a href="https://github.com/gabrielgouv/dirt-rally-telemetry-dashboard">UDP format example</a>.</td></tr>
+<tr><td>EA SPORTS WRC</td><td>Use the <a href="#wrc">included session_update format</a> on port 20778.</td></tr>
+<tr><td>Forza Horizon 4 / 5 / 6 / Forza Motorsport (2023)</td><td>Enable Data Out in HUD and Gameplay and set the target to 127.0.0.1, port 5301. Choose Dash if the game offers a packet-format setting. Check that the game accepts separate vJoy gear bindings. <a href="https://support.forza.net/hc/en-us/articles/21742934024211-Forza-Motorsport-Data-Out-Documentation">Motorsport Data Out</a>, <a href="https://support.forza.net/hc/en-us/articles/51744149102611-Forza-Horizon-6-Data-Out-Documentation">Horizon 6 Data Out</a>.</td></tr>
+<tr><td>iRacing</td><td>Start a test session and enter the car. The app reads IRSDK shared memory. Use a car that supports H-pattern gears. <a href="https://support.iracing.com/support/solutions/articles/31000157032-transmission-gearbox-shifting-types-method">iRacing gearbox guide</a>.</td></tr>
+<tr><td>Euro Truck Simulator 2 / American Truck Simulator</td><td>Install the <a href="https://github.com/RenCloud/scs-sdk-plugin/releases">RenCloud SCS Telemetry plugin</a> in the game's <code>bin\win_x64\plugins</code> directory using its installation instructions. Confirm the SDK prompt at startup. Select H-shifter mode and configure range and splitter controls in the game.</td></tr>
+<tr><td>rFactor 2</td><td>Install <a href="https://github.com/TheIronWolfModding/rF2SharedMemoryMapPlugin/releases">rFactor2SharedMemoryMapPlugin64.dll</a> in <code>Bin64\Plugins</code> and enable it in the game. Both Scoring and Telemetry buffers must be subscribed.</td></tr>
+</tbody>
+</table>
+<h3 id="wrc">EA SPORTS WRC UDP setup</h3>
+<ol>
+<li>Run the game once to generate the telemetry configuration. Close the game.</li>
+<li>Copy <a href="g29shifterfix.json" download>g29shifterfix.json</a> into <code>Documents\My Games\WRC\telemetry\udp</code>.</li>
+<li>Add the object below to the <code>packets</code> array in <code>Documents\My Games\WRC\telemetry\config.json</code>. Keep existing packet entries. Use the configured profile port in both places.</li>
+<li>Start the game and check the pedal readings during a rally stage. <a href="https://forums.ea.com/discussions/wrc-general-discussion-en/ea-sports%E2%84%A2-wrc---how-to-use-user-datagram-protocol-udp-on-pc/8365068">EA telemetry guide</a>.</li>
+</ol>
+<pre>{
+  "structure": "g29shifterfix",
+  "packet": "session_update",
+  "ip": "127.0.0.1",
+  "port": 20778,
+  "frequencyHz": 60,
+  "bEnabled": true
+}</pre>
 <h2>Content Manager configuration</h2>
 <p>Back up your existing controls preset. Go to <strong>Settings → Assetto Corsa → Controls</strong> and locate the H-pattern shifter assignments. Keep the G29 steering, pedals and FFB assignments unchanged. Remove the old gear assignments and assign only the seven gears to vJoy. Do not hide the physical wheel with HidHide.</p>
 <table>
@@ -44,7 +77,7 @@
 </tr>
 </tbody>
 </table>
-<p>Use <strong>CM binding (virtual only)</strong> with the correction engine stopped: select a gear, click <strong>Send in 5 seconds</strong>, switch to Content Manager and click the corresponding assignment. The app sends the virtual button for 1.5 seconds and releases it. Repeat for all seven gears without touching the physical shifter, pedals or wheel during capture. If CM uses zero-based numbering, bind by capture rather than by number.</p>
+<p>Use <strong>Asignaciones → Asignar en el juego</strong> with the correction engine stopped: select a gear, click <strong>Enviar en 5 s</strong>, switch to Content Manager and click the corresponding assignment. The app sends the virtual button for 1.5 seconds and releases it. Repeat for all seven gears without touching the physical shifter, pedals or wheel during capture. If CM uses zero-based numbering, bind by capture rather than by number.</p>
 <p>Use <code>joy.cpl</code> to verify the virtual buttons. Test in an offline practice session before driving normally. If vJoy is not detected, restart CM and the game and confirm it appears in <code>joy.cpl</code>.</p>
 <h2>Hybrid reverse logic</h2>
 <p>The shared sixth/reverse gate must be stable for the configured debounce interval. The engine then applies these rules in priority order:</p>
@@ -58,7 +91,7 @@
 <tbody>
 <tr>
   <td>Physical reverse detected</td>
-  <td>Reverse if brake protection permits; otherwise neutral</td>
+  <td>Reverse if the automatic clutch conditions are met or brake protection permits</td>
 </tr>
 <tr>
   <td>Force 6th held</td>
@@ -69,7 +102,7 @@
   <td>Reverse if brake protection permits; otherwise neutral</td>
 </tr>
 <tr>
-  <td>Automatic mode enabled, live telemetry, below speed threshold, confirmed brake</td>
+  <td>Automatic mode enabled, live telemetry, below speed threshold, clutch at threshold or confirmed brake</td>
   <td>Reverse</td>
 </tr>
 <tr>
@@ -78,7 +111,7 @@
 </tr>
 </tbody>
 </table>
-<p>Force 6th wins when both modifiers are held, except when physical reverse is detected. Gears 1–5 pass through normally. The selected sixth/reverse output is latched until the shared gate is exited; return to stable neutral to retry. Releasing the brake, accelerating, losing telemetry or late reverse sensor detection does not automatically change the latched gear.</p>
+<p>Force 6th wins when both modifiers are held, except when physical reverse is detected. Gears 1–5 pass through normally. The selected sixth/reverse output is latched until the shared gate is exited; return to stable neutral to retry. Releasing either pedal, accelerating, losing telemetry or late reverse sensor detection does not automatically change the latched gear.</p>
 <h3>Settings</h3>
 <table>
 <thead>
@@ -92,7 +125,12 @@
 <tr>
   <td>Automatic reverse</td>
   <td>Enabled</td>
-  <td>Infer reverse when stopped and braking</td>
+  <td>Infer reverse at low speed with either pedal</td>
+</tr>
+<tr>
+  <td>Clutch threshold</td>
+  <td>80%</td>
+  <td>Minimum clutch pedal travel reported by the game</td>
 </tr>
 <tr>
   <td>Speed threshold</td>
@@ -115,9 +153,9 @@
   <td>Stability interval for gear changes</td>
 </tr>
 <tr>
-  <td>Require confirmed brake for ALL reverse</td>
+  <td>Require brake for Force R and physical R outside clutch activation</td>
   <td>Enabled</td>
-  <td>Also guards physical and manual reverse</td>
+  <td>Guards Force R and physical R when the automatic clutch conditions are unmet</td>
 </tr>
 <tr>
   <td>vJoy ID</td>
@@ -126,14 +164,14 @@
 </tr>
 </tbody>
 </table>
-<p>Brake confirmation resets if telemetry becomes invalid, brake falls below the threshold, or sample intervals exceed 100 ms. Setting brake hold to zero checks only the current value. The live status displays <code>brake CONFIRMED</code> when the requirement is met. Brake data comes from the game, not an independent pedal measurement.</p>
-<p>To reverse, stop, press the brake until confirmed, and select reverse. You may then release the brake. Use <strong>Force 6th</strong> if you want sixth from a standstill. <strong>Force R</strong> can request reverse above the automatic speed threshold, subject to brake protection. Disabling universal brake protection permits physical/manual reverse without valid telemetry, but automatic reverse still requires confirmed brake.</p>
+<p>Brake confirmation resets if telemetry becomes invalid, brake falls below the threshold, or sample intervals exceed 100 ms. Setting brake hold to zero checks only the current value. Monitor displays the brake reading. Brake data comes from the game, not an independent pedal measurement.</p>
+<p>To reverse with the clutch, stop, press the clutch to the <strong>Embrague mínimo (%)</strong> threshold and select reverse. Monitor shows the clutch travel reported by the selected game. You can also use the brake after the app confirms it. Use <strong>Force 6th</strong> if you want sixth from a standstill. <strong>Force R</strong> can request reverse above the automatic speed threshold, subject to brake protection. Disabling brake protection allows physical or manual reverse without live telemetry.</p>
 <h2>Limitations and safe use</h2>
 <ul>
-<li>This is an intent-inference workaround, not a sensor repair. It cannot distinguish an actual sixth-gear request while stopped and braking from a faulty reverse request. Configure Force 6th to resolve that ambiguity.</li>
+<li>This is an intent-inference workaround, not a sensor repair. It cannot distinguish an actual sixth-gear request at low speed with the clutch or brake pressed from a faulty reverse request. Configure Force 6th to resolve that ambiguity.</li>
 <li>Incompatible simultaneous gear inputs produce neutral and require rearming through neutral. Disconnection and normal shutdown attempt to release the virtual device. Forced termination or driver failure may leave the last output; verify neutral in <code>joy.cpl</code> before resuming. There is no external watchdog.</li>
-<li>Use <strong>Drag here to move window</strong> to move the window without the native title-bar move loop. Native Windows movement and resizing may suspend polling. Move or resize with the car stopped and the shifter in neutral.</li>
-<li>Only the original Assetto Corsa is targeted, not ACC or AC EVO. H-pattern assignments may not apply to sequential cars.</li>
+<li>Drag <strong>G29 Shifter Fix</strong> above the tabs to move the window without the native title-bar move loop. Native Windows movement and resizing may suspend polling. Move or resize with the car stopped and the shifter in neutral.</li>
+<li>Check individual gear bindings in the selected game and use an H-pattern car.</li>
 <li>The user has reported successful basic operation in an earlier build; the consolidated release has not been independently validated on Windows hardware.</li>
 </ul>
 <h2>Troubleshooting</h2>
@@ -146,8 +184,8 @@
 </thead>
 <tbody>
 <tr>
-  <td>AC telemetry unavailable</td>
-  <td>Start a live track session, not a replay, pause or menu. Physics packets must change within 100 ms and graphics packets within 500 ms.</td>
+  <td>Telemetry unavailable</td>
+  <td>Start a live driving session. Check the game profile, telemetry setup and UDP port.</td>
 </tr>
 <tr>
   <td>vJoy device missing or busy</td>
@@ -155,7 +193,7 @@
 </tr>
 <tr>
   <td>Reverse does not engage</td>
-  <td>Check physical mapping, live speed and brake confirmation. Return to neutral and retry.</td>
+  <td>Check physical mapping, live speed and the clutch or brake reading. Return to neutral and retry.</td>
 </tr>
 <tr>
   <td>Shortcut does not launch</td>
