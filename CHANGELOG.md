@@ -1,4 +1,4 @@
-# Unreleased
+# v0.2.0
 
 - Monitor with live physical input, virtual gear, pedals, speed and a gear-change history.
 - Tabs for gear assignments and 17 game profiles with independently saved reverse thresholds.
